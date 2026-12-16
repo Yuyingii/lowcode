@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Material {
+  id            String            @id @default(cuid())
+  code          String            @unique
+  name          String
+  latestVersion String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  versions      MaterialVersion[]
+}
+
+model MaterialVersion {
+  id         String   @id @default(cuid())
+  materialId String
+  material   Material @relation(fields: [materialId], references: [id])
+  version    String
+  metaJson   Json
+  createdAt  DateTime @default(now())
+
+  @@unique([materialId, version])
+}
+
+model Page {
+  id           String          @id @default(cuid())
+  name         String
+  schemaJson   Json
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  versions     PageVersion[]
+  publishTasks PublishTask[]
+}
+
+model PageVersion {
+  id         String   @id @default(cuid())
+  pageId     String
+  page       Page     @relation(fields: [pageId], references: [id])
+  version    Int
+  schemaJson Json
+  createdAt  DateTime @default(now())
+
+  @@unique([pageId, version])
+}
+
+model PublishTask {
+  id          String   @id @default(cuid())
+  pageId      String
+  page        Page     @relation(fields: [pageId], references: [id])
+  version     Int
+  status      String   @default("pending")
+  artifactUrl String?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([pageId, version])
+}
