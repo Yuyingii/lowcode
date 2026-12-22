@@ -13,8 +13,8 @@
 | 数据库 | **PostgreSQL 16** + Prisma 7（`@prisma/adapter-pg`） |
 | 缓存 / 锁 | Redis 8 |
 | 容器 | ❌ 未用 Docker（本机 brew 服务） |
-| 队列 | BullMQ（待接入） |
-| 对象存储 | MinIO / 本地目录（待接入） |
+| 队列 | BullMQ |
+| 对象存储 | 本地目录 `storage/`（静态托管 `/artifacts`） |
 
 ## 目录
 
@@ -26,13 +26,16 @@ lowcode-mvp/
 │   │   ├── src/
 │   │   │   ├── prisma/    PrismaService
 │   │   │   ├── materials/ 物料注册
-│   │   │   └── pages/     页面 + schema 校验
-│   │   └── .env           DATABASE_URL
+│   │   │   ├── pages/     页面 + schema 校验
+│   │   │   ├── publish/   发布链路（锁 / 队列 / SSG / 补偿 / 回滚）
+│   │   │   ├── redis/     Redis 分布式锁
+│   │   │   └── storage/   发布产物存储（本地目录 + zip）
+│   │   └── .env           DATABASE_URL / REDIS_URL
 │   └── web/               React + Vite（C 端渲染器）
 │       └── src/
-│           ├── renderer.tsx   schema → React
-│           ├── registry.tsx   组件注册表
 │           └── App.tsx        页面列表 + 预览
+├── packages/
+│   └── runtime/           共享渲染器（浏览器预览 + Node SSG 共用）
 └── pnpm-workspace.yaml
 ```
 
@@ -95,11 +98,22 @@ pnpm --filter web dev
 - `App.tsx`：拉页面列表 + 选中页面渲染
 - Vite proxy：`/api` → `http://localhost:3000`
 
+### D4（12-20 ~ 12-22）发布链路
+- 共享渲染器 `packages/runtime`（`@lowcode/runtime`）：web 预览与 Node SSG 共用
+- `POST /api/pages/:id/publish`：Redis 锁 → schema 校验 → PageVersion 快照 + PublishTask(pending) → 入队
+- BullMQ worker：pending → building → uploaded → published 状态机，失败自动重试（3 次，指数退避）
+- SSG：Node 里用同一渲染器生成 `index.html` + `assets/runtime.css`，写入本地存储并打包 zip
+- 静态产物托管：`/artifacts/pages/{pageId}/{version}/index.html`
+- 补偿扫描（每分钟）：pending 超时重入队、building 超时重置恢复（`recoveryCount` 上限 3）、uploaded 超时补发布
+- `POST /api/pages/:id/rollback/:version`：切回旧版本 `artifactUrl`（加锁 + 拒绝有进行中任务时回滚）
+- 查询接口：`GET /api/pages/:id/published`、`GET /api/pages/:id/publish-tasks`、`GET /api/publish-tasks/:id`
+
 ## 待做
 
 - [x] 页面 schema CRUD
 - [x] C 端渲染
+- [x] 发布链路（Redis 锁 → MQ → SSG → 打包 zip → 存储 → 状态机 / 补偿 / 回滚）
+- [ ] 发布链路端到端 demo（前端触发发布 + 产物预览）
 - [ ] 最简编辑器（树 + 属性面板）
-- [ ] 发布链路（Redis 锁 → MQ → 打包 zip → 上传 → 状态机）
 - [ ] AI 受控生成
 - [ ] 压测

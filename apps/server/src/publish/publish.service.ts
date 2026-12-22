@@ -136,16 +136,56 @@ export class PublishService {
   }
 
   async rollback(pageId: string, version: number) {
-    const task = await this.prisma.publishTask.findFirst({
-      where: { pageId, version, status: 'published' },
-    });
-    if (!task) {
-      throw new NotFoundException(`未找到已发布的版本 ${version}`);
+    const lockKey = `${PUBLISH_LOCK_PREFIX}${pageId}`;
+    const token = await this.redisLock.acquire(lockKey, PUBLISH_LOCK_TTL_MS);
+    if (!token) {
+      throw new ConflictException('该页面正在发布中，暂不能回滚');
     }
-    const page = await this.prisma.page.update({
-      where: { id: pageId },
-      data: { publishedVersion: version, publishedAt: new Date() },
-    });
-    return { pageId, version: page.publishedVersion };
+
+    try {
+      const page = await this.prisma.page.findUnique({ where: { id: pageId } });
+      if (!page) throw new NotFoundException(`page ${pageId} not found`);
+
+      const running = await this.prisma.publishTask.findFirst({
+        where: {
+          pageId,
+          status: { in: ['pending', 'building', 'uploaded'] },
+        },
+        select: { id: true, status: true },
+      });
+      if (running) {
+        throw new ConflictException(
+          `该页面有进行中的发布任务（${running.status}），暂不能回滚`,
+        );
+      }
+
+      const pageVersion = await this.prisma.pageVersion.findUnique({
+        where: { pageId_version: { pageId, version } },
+        select: { id: true },
+      });
+      if (!pageVersion) {
+        throw new NotFoundException(`页面版本 ${version} 不存在`);
+      }
+
+      const task = await this.prisma.publishTask.findFirst({
+        where: { pageId, version, status: 'published' },
+        select: { artifactUrl: true },
+      });
+      if (!task?.artifactUrl) {
+        throw new NotFoundException(`版本 ${version} 未发布或产物不存在，无法回滚`);
+      }
+
+      const updated = await this.prisma.page.update({
+        where: { id: pageId },
+        data: { publishedVersion: version, publishedAt: new Date() },
+      });
+      return {
+        pageId,
+        version: updated.publishedVersion,
+        artifactUrl: task.artifactUrl,
+      };
+    } finally {
+      await this.redisLock.release(lockKey, token);
+    }
   }
 }
