@@ -10,7 +10,11 @@ import { PublishModule } from './publish/publish.module.js';
 
 @Module({
   imports: [
-    BullModule.forRoot({ connection: { host: 'localhost', port: 6379 } }),
+    BullModule.forRoot({
+      connection: {
+        url: process.env.REDIS_URL ?? 'redis://127.0.0.1:6379',
+      },
+    }),
     ScheduleModule.forRoot(),
     PrismaModule,
     MaterialsModule,

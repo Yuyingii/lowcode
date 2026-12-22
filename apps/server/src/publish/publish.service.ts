@@ -1,13 +1,9 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-  OnModuleDestroy,
-} from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Redis } from 'ioredis';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { SchemaValidationService } from '../pages/schema-validation.service.js';
+import { RedisLockService } from '../redis/redis-lock.service.js';
 import {
   PUBLISH_LOCK_PREFIX,
   PUBLISH_LOCK_TTL_MS,
@@ -15,38 +11,25 @@ import {
 } from './publish.constants.js';
 
 @Injectable()
-export class PublishService implements OnModuleDestroy {
-  private readonly redis: Redis;
-
+export class PublishService {
   constructor(
     private readonly prisma: PrismaService,
     @InjectQueue(PUBLISH_QUEUE) private readonly queue: Queue,
-  ) {
-    this.redis = new Redis({ host: 'localhost', port: 6379 });
-  }
-
-  async onModuleDestroy() {
-    this.redis.disconnect();
-  }
+    private readonly redisLock: RedisLockService,
+    private readonly schemaValidation: SchemaValidationService,
+  ) {}
 
   /**
    * 发起发布：
    * 1) Redis 锁（防并发发起）
-   * 2) 校验页面存在 / 无进行中任务
+   * 2) 校验页面存在 + schema
    * 3) 事务：PageVersion 快照 + PublishTask(pending)
    * 4) 入队
    */
   async startPublish(pageId: string) {
     const lockKey = `${PUBLISH_LOCK_PREFIX}${pageId}`;
-    const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const locked = await this.redis.set(
-      lockKey,
-      token,
-      'PX',
-      PUBLISH_LOCK_TTL_MS,
-      'NX',
-    );
-    if (locked !== 'OK') {
+    const token = await this.redisLock.acquire(lockKey, PUBLISH_LOCK_TTL_MS);
+    if (!token) {
       throw new ConflictException('该页面正在发布中，请稍后重试');
     }
 
@@ -55,6 +38,10 @@ export class PublishService implements OnModuleDestroy {
         where: { id: pageId },
       });
       if (!page) throw new NotFoundException(`page ${pageId} not found`);
+
+      await this.schemaValidation.validate(
+        page.schemaJson as unknown as Record<string, unknown>,
+      );
 
       // 幂等：同一页面已有进行中的任务时，不允许再发
       const running = await this.prisma.publishTask.findFirst({
@@ -69,13 +56,14 @@ export class PublishService implements OnModuleDestroy {
         );
       }
 
-      const last = await this.prisma.pageVersion.findFirst({
-        where: { pageId },
-        orderBy: { version: 'desc' },
-      });
-      const version = (last?.version ?? 0) + 1;
-
       const task = await this.prisma.$transaction(async (tx) => {
+        const last = await tx.pageVersion.findFirst({
+          where: { pageId },
+          orderBy: { version: 'desc' },
+          select: { version: true },
+        });
+        const version = (last?.version ?? 0) + 1;
+
         await tx.pageVersion.create({
           data: { pageId, version, schemaJson: page.schemaJson as object },
         });
@@ -84,23 +72,29 @@ export class PublishService implements OnModuleDestroy {
         });
       });
 
-      await this.queue.add(
-        'publish-page',
-        { taskId: task.id },
-        {
-          attempts: 3,
-          backoff: { type: 'exponential', delay: 2000 },
-          removeOnComplete: 100,
-          removeOnFail: 100,
-        },
-      );
+      try {
+        await this.queue.add(
+          'publish-page',
+          { taskId: task.id },
+          {
+            jobId: task.id,
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 2000 },
+            removeOnComplete: 100,
+            removeOnFail: 100,
+          },
+        );
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        await this.prisma.publishTask
+          .update({ where: { id: task.id }, data: { error: message } })
+          .catch(() => undefined);
+        throw err;
+      }
 
       return task;
     } finally {
-      const current = await this.redis.get(lockKey);
-      if (current === token) {
-        await this.redis.del(lockKey);
-      }
+      await this.redisLock.release(lockKey, token);
     }
   }
 

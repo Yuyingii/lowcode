@@ -5,7 +5,7 @@ allowBuilds:
   prisma: true
   "@prisma/engines": true
   esbuild: true
-  msgpackr-extract: set this to true or false
+  msgpackr-extract: false
 onlyBuiltDependencies:
   - "@prisma/engines"
   - prisma
