@@ -1,21 +1,6 @@
-export interface SchemaNode {
-  id: string;
-  componentName: string;
-  props?: Record<string, unknown>;
-  children?: SchemaNode[];
-}
+import type { PageSchema } from '@lowcode/runtime';
 
-export interface ComponentsMapItem {
-  componentName: string;
-  package?: string;
-  version?: string;
-}
-
-export interface PageSchema {
-  version?: string;
-  componentsMap?: ComponentsMapItem[];
-  componentsTree?: SchemaNode[];
-}
+export type { ComponentsMapItem, PageSchema, SchemaNode } from '@lowcode/runtime';
 
 export interface PageRecord {
   id: string;

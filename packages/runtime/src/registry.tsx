@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { ComponentRegistry } from './renderer';
+import type { ComponentRegistry } from './renderer.js';
 
 export const registry: ComponentRegistry = {
   Page: ({ children }: { children?: ReactNode }) => (

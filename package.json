@@ -5,6 +5,9 @@
   "scripts": {
     "dev:server": "pnpm --filter server start:dev",
     "dev:web": "pnpm --filter web dev",
-    "build:server": "pnpm --filter server build"
+    "dev:runtime": "pnpm --filter @lowcode/runtime dev",
+    "build:runtime": "pnpm --filter @lowcode/runtime build",
+    "build:server": "pnpm --filter server build",
+    "postinstall": "pnpm --filter @lowcode/runtime build"
   }
 }

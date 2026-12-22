@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { renderSchema } from './renderer';
-import { registry } from './registry';
+import { renderSchema, registry } from '@lowcode/runtime';
 import type { PageRecord } from './types';
 
 export default function App() {

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react';
 import { createElement } from 'react';
-import type { PageSchema, SchemaNode } from './types';
+import type { PageSchema, SchemaNode } from './types.js';
 
 export type ComponentRegistry = Record<string, ComponentType<any>>;
 

@@ -29,13 +29,15 @@ model MaterialVersion {
 }
 
 model Page {
-  id           String          @id @default(cuid())
-  name         String
-  schemaJson   Json
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  versions     PageVersion[]
-  publishTasks PublishTask[]
+  id               String          @id @default(cuid())
+  name             String
+  schemaJson       Json
+  publishedVersion Int?
+  publishedAt      DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  versions         PageVersion[]
+  publishTasks     PublishTask[]
 }
 
 model PageVersion {
@@ -49,16 +51,24 @@ model PageVersion {
   @@unique([pageId, version])
 }
 
+enum PublishStatus {
+  pending
+  building
+  uploaded
+  published
+  failed
+}
+
 model PublishTask {
-  id          String   @id @default(cuid())
+  id          String        @id @default(cuid())
   pageId      String
-  page        Page     @relation(fields: [pageId], references: [id])
+  page        Page          @relation(fields: [pageId], references: [id])
   version     Int
-  status      String   @default("pending")
+  status      PublishStatus @default(pending)
   artifactUrl String?
   error       String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   @@unique([pageId, version])
 }
