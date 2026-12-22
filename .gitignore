@@ -9,4 +9,4 @@ apps/server/.env
 
 # 生成产物
 apps/server/src/generated/prisma/
-storage/
+apps/server/storage/

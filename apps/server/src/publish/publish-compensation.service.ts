@@ -20,7 +20,7 @@ export class PublishCompensationService {
     if (stale.length === 0) return;
 
     await this.prisma.publishTask.updateMany({
-      where: { id: { in: stale.map((t) => t.id) } },
+      where: { id: { in: stale.map((t) => t.id) }, status: 'building' },
       data: { status: 'failed', error: '任务超时，已被补偿扫描标记失败' },
     });
     this.logger.warn(`补偿扫描：${stale.length} 个卡住的任务被标记为 failed`);

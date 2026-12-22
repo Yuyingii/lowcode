@@ -1,35 +1,52 @@
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToString } from 'react-dom/server';
 import { registry, renderSchema, type PageSchema } from '@lowcode/runtime';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 
-const CSS = `
-:root { font-family: system-ui, -apple-system, 'PingFang SC', sans-serif; color: #1f2a37; background: #f5f7fa; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-.page { display: flex; flex-direction: column; gap: 12px; }
-.btn { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px 16px; background: #fff; cursor: pointer; font-size: 14px; }
-.btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
-`;
+const require = createRequire(import.meta.url);
 
-/**
- * 发布时（SSG）用同一个渲染器在 Node 里跑一遍：
- * schema → React 树 → renderToStaticMarkup → HTML
- */
-export function renderPageHtml(schema: PageSchema): string {
+let runtimeCssPromise: Promise<string> | null = null;
+
+/** 读取共享 runtime 包里的页面样式（发布产物 assets/runtime.css） */
+export function loadRuntimeCss(): Promise<string> {
+  if (!runtimeCssPromise) {
+    runtimeCssPromise = readFile(
+      require.resolve('@lowcode/runtime/runtime.css'),
+      'utf8',
+    );
+  }
+  return runtimeCssPromise;
+}
+
+/** 发布时（SSG）用同一个渲染器在 Node 里跑一遍：schema → React → HTML */
+export function renderPageHtml(
+  schema: PageSchema,
+  title = 'LowCode Page',
+): string {
   const content = renderSchema(schema, registry);
   const body =
     content === null
       ? ''
-      : renderToStaticMarkup(createElement('div', { id: 'root' }, content));
+      : renderToString(createElement('div', { id: 'root' }, content));
 
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>LowCode Page</title>
-  <style>${CSS}</style>
+  <title>${escapeHtml(title)}</title>
+  <link rel="stylesheet" href="./assets/runtime.css" />
 </head>
 <body>${body}</body>
 </html>`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }

@@ -117,10 +117,21 @@ export class PublishService {
     if (!page.publishedVersion) {
       throw new NotFoundException('页面尚未发布');
     }
+    const task = await this.prisma.publishTask.findFirst({
+      where: {
+        pageId,
+        version: page.publishedVersion,
+        status: 'published',
+      },
+      select: { artifactUrl: true },
+    });
+    if (!task?.artifactUrl) {
+      throw new NotFoundException('发布产物不存在');
+    }
     return {
       pageId,
       version: page.publishedVersion,
-      artifactUrl: `/artifacts/pages/${pageId}/${page.publishedVersion}/index.html`,
+      artifactUrl: task.artifactUrl,
     };
   }
 
