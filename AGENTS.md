@@ -1,6 +1,6 @@
 # lowcode-mvp · AGENTS.md
 
-> 项目维度约定（2026-12-16 记录）。
+> 项目维度约定（2026-12-16 记录，2026-12-23 更新）。
 > 上级工作区约定见 `../AGENTS.md`。
 
 ## 这是什么项目
@@ -18,7 +18,8 @@
 | 服务端 | NestJS 12（ESM / nodenext） |
 | 数据库 | **PostgreSQL 16** + Prisma 7（`@prisma/adapter-pg`） |
 | 缓存 / 锁 | Redis 8 |
-| 队列 | BullMQ（待接入） |
+| 队列 | BullMQ（已接入） |
+| 对象存储 | 本地目录 `apps/server/storage/`（静态托管 `/artifacts`） |
 | 前端 | React 19 + Vite 8.4.3（`apps/web`） |
 | 容器 | ❌ 不用 Docker（本机 brew 服务） |
 
@@ -29,23 +30,25 @@ apps/server/src/
   prisma/     PrismaService
   materials/  物料注册 API
   pages/      页面 CRUD + schema 校验
+  publish/    发布链路（锁 / 队列 / SSG / 补偿 / 回滚）
+  redis/      Redis 分布式锁
+  storage/    发布产物存储（本地目录 + zip）
 apps/web/src/
-  renderer.tsx   schema → React（递归）
-  registry.tsx   组件注册表
   App.tsx        页面列表 + 预览
+packages/runtime/  共享渲染器（浏览器预览 + Node SSG 共用）
 docs/schema-protocol.md   schema 协议（对齐 LowCodeEngine）
 ```
 
-## 当前进度（截至 2026-12-16）
+## 当前进度（截至 2026-12-23）
 
 - ✅ **D1** 物料注册 API（幂等）+ 5 张表
 - ✅ **D2** Page CRUD + schema 校验（结构 / 引用 / 存在）
 - ✅ **D3** C 端渲染器（schema → React）+ 预览页
+- ✅ **D4 发布链路**：Redis 锁 → BullMQ → SSG 预渲染 → 本地存储 + zip → 状态机 / 重试 / 补偿 / 回滚（端到端冒烟已通过）
 
-## 待做（D4 起）
+## 待做（D5 起）
 
-- [ ] **D4 发布链路**：Redis 锁 → BullMQ → 预渲染 HTML → zip → 上传 → 状态机
-- [ ] D5 最简编辑器（树 + 属性面板）
+- [ ] D5 **主流编辑器**：大纲树 + 画布选中联动 + 属性面板 + 拖拽 + 撤销/重做 + 发布/回滚 UI（不做自由画布 / 出码 / 数据源绑定）
 - [ ] D6 AI 受控生成
 - [ ] D7 压测
 - [ ] 阶段 2：最小出码（schema → tsx）
