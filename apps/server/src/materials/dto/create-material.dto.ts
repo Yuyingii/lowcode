@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsOptional,
   IsString,
   ValidateNested,
@@ -9,6 +10,10 @@ import {
 export class MaterialPropDto {
   @IsString()
   name: string;
+
+  @IsOptional()
+  @IsString()
+  title?: string;
 
   @IsString()
   type: string;
@@ -30,6 +35,11 @@ export class MaterialMetaDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  /** 是否可作为容器接收子节点（编辑器拖拽/属性面板用） */
+  @IsOptional()
+  @IsBoolean()
+  container?: boolean;
 
   @IsArray()
   @ValidateNested({ each: true })

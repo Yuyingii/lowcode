@@ -31,9 +31,10 @@ lowcode-mvp/
 │   │   │   ├── redis/     Redis 分布式锁
 │   │   │   └── storage/   发布产物存储（本地目录 + zip）
 │   │   └── .env           DATABASE_URL / REDIS_URL
-│   └── web/               React + Vite（C 端渲染器）
+│   └── web/               React + Vite（页面列表 + 编辑器）
 │       └── src/
-│           └── App.tsx        页面列表 + 预览
+│           ├── editor/        编辑器（画布 / 大纲树 / 属性面板 / 拖拽 / 自动保存 / 发布）
+│           └── pages/         页面列表
 ├── packages/
 │   └── runtime/           共享渲染器（浏览器预览 + Node SSG 共用）
 └── pnpm-workspace.yaml
@@ -53,8 +54,9 @@ createdb lowcode_mvp
 # 3. 安装依赖
 pnpm install
 
-# 4. 迁移
+# 4. 迁移 + 演示物料（可选，注册 Container / Text / Button@1.1.0）
 cd apps/server && npx prisma migrate deploy
+cd apps/server && npm run build && npm run seed
 
 # 5. 启动服务端
 cd apps/server && npm run build && node dist/main.js
@@ -108,12 +110,25 @@ pnpm --filter web dev
 - `POST /api/pages/:id/rollback/:version`：切回旧版本 `artifactUrl`（加锁 + 拒绝有进行中任务时回滚）
 - 查询接口：`GET /api/pages/:id/published`、`GET /api/pages/:id/publish-tasks`、`GET /api/publish-tasks/:id`
 
+### D5（12-23）主流编辑器
+- 页面列表 + 新建页面 + hash 路由进入编辑器（`#/editor/:id`）
+- 三栏布局：组件面板 / 大纲树 + 画布 + 属性面板
+- 画布复用 `@lowcode/runtime`：`RenderOptions.nodeProps` / `wrapNode` 注入 `data-lc-node-id` 与拖拽绑定（不改变 SSG 产物）
+- 选中联动：点击/悬停画布节点 ↔ 大纲树 ↔ 属性面板，面包屑选择祖先，CSS outline 高亮
+- dnd-kit 拖拽：大纲树排序/改父级、画布节点拖动、组件面板拖入画布/大纲树；上移/下移/复制/删除/快捷键
+- 属性面板：按物料 `metaJson.props` 自动生成表单（string / number / boolean / enum / JSON 兜底），支持默认值与重置
+- 自动保存：1s 防抖 + 状态提示 + 失败 3s 重试 + 离页 flush + `Cmd/Ctrl+S` + 发布前 flush
+- 撤销/重做：schema 快照栈（连续输入 800ms 合并）
+- 发布 UI：发布按钮 → 轮询任务 → 产物链接；版本历史抽屉 + 回滚；Vite 代理 `/artifacts`
+- 物料 meta 支持 `container` 标志（容器判定）；`npm run seed` 注册 Container / Text / Button@1.1.0
+- 单元测试：`schema-ops` + `editor-reducer` 17 个
+
 ## 待做
 
 - [x] 页面 schema CRUD
 - [x] C 端渲染
 - [x] 发布链路（Redis 锁 → MQ → SSG → 打包 zip → 存储 → 状态机 / 补偿 / 回滚）
-- [ ] 发布链路端到端 demo（前端触发发布 + 产物预览，随编辑器 UI 一起）
-- [ ] 主流编辑器（大纲树 / 画布 / 属性面板 / 拖拽 / 撤销重做 / 发布回滚 UI）
+- [x] 发布链路端到端 demo（前端触发发布 + 产物预览）
+- [x] 主流编辑器（大纲树 / 画布 / 属性面板 / 拖拽 / 撤销重做 / 发布回滚 UI）
 - [ ] AI 受控生成
 - [ ] 压测
