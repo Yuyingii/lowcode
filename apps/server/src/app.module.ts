@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AiModule } from './ai/ai.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { MaterialsModule } from './materials/materials.module.js';
@@ -20,6 +21,7 @@ import { PublishModule } from './publish/publish.module.js';
     MaterialsModule,
     PagesModule,
     PublishModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [AppService],

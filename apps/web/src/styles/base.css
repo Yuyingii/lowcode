@@ -1,0 +1,109 @@
+:root {
+  --border: #e5e7eb;
+  --muted: #6b7280;
+  --primary: #2563eb;
+  --bg-soft: #f3f4f6;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* ---------- 通用按钮 / 标签 ---------- */
+.btn-primary {
+  padding: 6px 14px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+}
+.btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+.secondary-btn {
+  padding: 6px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+.secondary-btn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 14px;
+  color: #374151;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--bg-soft);
+}
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.badge.published {
+  background: #d1fae5;
+  color: #047857;
+}
+.badge.draft {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+.tag {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 500;
+  color: #1d4ed8;
+  background: #e0ecff;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.tag.container {
+  color: #047857;
+  background: #d1fae5;
+}
+.error-banner {
+  padding: 8px 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 8px 14px;
+}
+.success-banner {
+  padding: 8px 10px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+  border-radius: 6px;
+  font-size: 12px;
+  margin: 0;
+}
+.banner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.empty-hint {
+  color: var(--muted);
+  font-size: 12px;
+}

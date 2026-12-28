@@ -1,0 +1,134 @@
+/* ---------- 组件面板 ---------- */
+.component-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.component-item {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+.component-item.dragging {
+  opacity: 0.5;
+}
+.drag-handle {
+  width: 24px;
+  border: 0;
+  background: #f9fafb;
+  color: #9ca3af;
+  cursor: grab;
+  touch-action: none;
+}
+.component-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.component-main:hover {
+  background: var(--bg-soft);
+}
+.component-name {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.component-code {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- 大纲树 ---------- */
+.outline-section {
+  flex: 1;
+  border-bottom: 0;
+}
+.outline-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.outline-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.outline-row:hover,
+.outline-row.hovered {
+  background: var(--bg-soft);
+}
+.outline-row.selected {
+  background: #e0ecff;
+  color: #1d4ed8;
+}
+.outline-row.dragging {
+  opacity: 0.4;
+}
+.outline-drag {
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  cursor: grab;
+  padding: 0 2px;
+  touch-action: none;
+}
+.outline-drag.placeholder {
+  cursor: default;
+}
+.outline-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.outline-id {
+  font-size: 10px;
+  color: #9ca3af;
+}
+.outline-actions {
+  display: none;
+  gap: 1px;
+}
+.outline-row:hover .outline-actions {
+  display: inline-flex;
+}
+.outline-actions button {
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  font-size: 11px;
+  padding: 1px 3px;
+  border-radius: 3px;
+}
+.outline-actions button:hover:not(:disabled) {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+
+/* ---------- 拖拽预览 ---------- */
+.drag-preview {
+  padding: 6px 12px;
+  background: #fff;
+  border: 1px solid #93c5fd;
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.2);
+  font-size: 12px;
+  color: #1d4ed8;
+}

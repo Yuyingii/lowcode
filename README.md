@@ -86,7 +86,7 @@ pnpm --filter web dev
 - `POST /api/pages` 创建页面（schema 校验）
 - `GET  /api/pages` 页面列表
 - `GET  /api/pages/:id` 页面详情（含版本）
-- `PUT  /api/pages/:id` 更新页面
+- `PATCH /api/pages/:id` 更新页面（局部更新 schema / name）
 
 **校验规则**（`schema-validator.ts`）：
 1. 结构：componentsTree 非空、节点 id/componentName 必填、props/children 类型
@@ -123,6 +123,13 @@ pnpm --filter web dev
 - 物料 meta 支持 `container` 标志（容器判定）；`npm run seed` 注册 Container / Text / Button@1.1.0
 - 单元测试：`schema-ops` + `editor-reducer` 17 个
 
+### D6（12-27）AI 受控生成
+- `POST /api/ai/generate-schema`：自然语言 → schema（OpenAI 兼容接口：DeepSeek / 通义千问）
+- system prompt 注入物料清单（code + metaJson = AI README）+ 严格输出约束
+- 代码层校验复用 `SchemaValidationService.getErrors()`；不通过把错误喂回模型重试（最多 3 次）
+- 前端编辑器「AI 生成」弹窗：输入需求 → 预览 JSON → 应用到画布
+- 配置：`LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY`（见 `.env.example`，`.env` 已 gitignore
+
 ## 待做
 
 - [x] 页面 schema CRUD
@@ -130,5 +137,5 @@ pnpm --filter web dev
 - [x] 发布链路（Redis 锁 → MQ → SSG → 打包 zip → 存储 → 状态机 / 补偿 / 回滚）
 - [x] 发布链路端到端 demo（前端触发发布 + 产物预览）
 - [x] 主流编辑器（大纲树 / 画布 / 属性面板 / 拖拽 / 撤销重做 / 发布回滚 UI）
-- [ ] AI 受控生成
+- [x] AI 受控生成
 - [ ] 压测

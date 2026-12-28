@@ -21,6 +21,10 @@ export class ApiError extends Error {
   }
 }
 
+export function errorText(err: unknown): string {
+  return err instanceof ApiError ? err.message : String(err);
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -60,6 +64,13 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+export interface AiGenerateResult {
+  ok: boolean;
+  schema: PageSchema | null;
+  attempts: number;
+  errors: string[];
+}
+
 export const api = {
   listPages: () => request<PageRecord[]>('/api/pages'),
 
@@ -73,7 +84,7 @@ export const api = {
 
   updatePage: (id: string, schema: PageSchema, keepalive = false) =>
     request<PageRecord>(`/api/pages/${id}`, {
-      method: 'PUT',
+      method: 'PATCH',
       body: JSON.stringify({ schema }),
       keepalive,
     }),
@@ -96,4 +107,10 @@ export const api = {
       `/api/pages/${pageId}/rollback/${version}`,
       { method: 'POST' },
     ),
+
+  aiGenerateSchema: (prompt: string) =>
+    request<AiGenerateResult>('/api/ai/generate-schema', {
+      method: 'POST',
+      body: JSON.stringify({ prompt }),
+    }),
 };

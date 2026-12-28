@@ -16,15 +16,12 @@ export class SchemaValidationService {
    * 1) 结构：componentsTree 非空、节点 id / componentName 必填、props/children 类型
    * 2) 引用：树里用到的组件必须在 componentsMap 里声明
    * 3) 存在：componentsMap 里的组件及版本必须已经注册
+   *
+   * 返回错误列表（不抛异常）——AI 生成的重试循环需要它
    */
-  async validate(schema: Record<string, unknown>): Promise<void> {
+  async getErrors(schema: Record<string, unknown>): Promise<SchemaError[]> {
     const structural = validateSchemaStructure(schema);
-    if (structural.length > 0) {
-      throw new BadRequestException({
-        message: 'schema 校验失败',
-        errors: structural,
-      });
-    }
+    if (structural.length > 0) return structural;
 
     const s = schema as unknown as PageSchema;
     const map = new Map(
@@ -72,6 +69,11 @@ export class SchemaValidationService {
       }
     }
 
+    return errors;
+  }
+
+  async validate(schema: Record<string, unknown>): Promise<void> {
+    const errors = await this.getErrors(schema);
     if (errors.length > 0) {
       throw new BadRequestException({ message: 'schema 校验失败', errors });
     }

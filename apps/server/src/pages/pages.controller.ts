@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import { CreatePageDto, UpdatePageDto } from './dto/create-page.dto.js';
 import { PagesService } from './pages.service.js';
 
@@ -21,7 +21,7 @@ export class PagesController {
     return this.pages.findOne(id);
   }
 
-  @Put(':id')
+  @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdatePageDto) {
     return this.pages.update(id, dto);
   }

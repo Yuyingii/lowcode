@@ -232,7 +232,7 @@ renderSchema(schema, registry, {
 
 ## 9. 保存 / 发布 / 版本回滚
 
-- **保存**：`PUT /api/pages/:id`，body `{ name, schema }`；成功后 `savedSchema = schema`；失败展示后端 `errors`（带 path）。
+- **保存**：`PATCH /api/pages/:id`，body `{ name, schema }`；成功后 `savedSchema = schema`；失败展示后端 `errors`（带 path）。
 - **发布**：顶部按钮：
   1. 若 dirty 先保存（保存失败则中止）；
   2. `POST /api/pages/:id/publish` → 拿到 task；
