@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { RpcErrorCode, RpcException } from '../common/rpc/index.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreatePageDto, UpdatePageDto } from './dto/create-page.dto.js';
 import { SchemaValidationService } from './schema-validation.service.js';
@@ -19,7 +20,13 @@ export class PagesService {
       where: { id },
       include: { versions: { orderBy: { version: 'desc' } } },
     });
-    if (!page) throw new NotFoundException(`page ${id} not found`);
+    if (!page) {
+      throw new RpcException(
+        RpcErrorCode.PAGE_NOT_FOUND,
+        `page ${id} not found`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
     return page;
   }
 
@@ -32,7 +39,13 @@ export class PagesService {
 
   async update(id: string, dto: UpdatePageDto) {
     const existing = await this.prisma.page.findUnique({ where: { id } });
-    if (!existing) throw new NotFoundException(`page ${id} not found`);
+    if (!existing) {
+      throw new RpcException(
+        RpcErrorCode.PAGE_NOT_FOUND,
+        `page ${id} not found`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
     if (dto.schema !== undefined) {
       await this.schemaValidation.validate(dto.schema);
     }

@@ -3,6 +3,8 @@
 低代码物料发布平台（个人项目）— MVP
 
 > 对应计划：`../personal-project-lowcode-mvp.md`
+>
+> 架构说明：[docs/architecture.md](docs/architecture.md)
 
 ## 技术栈
 
@@ -78,15 +80,28 @@ pnpm --filter web dev
 ## 已实现
 
 ### D1（12-15）物料注册
-- `POST /api/materials` 注册物料版本（幂等）
-- `GET  /api/materials` 物料列表（含版本）
-- `GET  /api/materials/:code` 物料详情
+- `POST /api/material/register` 注册物料版本（幂等）
+- `POST /api/material/list` 物料列表（含版本）
+- `POST /api/material/detail` `{ code }` 物料详情
 
 ### D2（12-16）页面 + schema 校验
-- `POST /api/pages` 创建页面（schema 校验）
-- `GET  /api/pages` 页面列表
-- `GET  /api/pages/:id` 页面详情（含版本）
-- `PATCH /api/pages/:id` 更新页面（局部更新 schema / name）
+- `POST /api/page/create` `{ name, schema }` 创建页面（schema 校验）
+- `POST /api/page/list` 页面列表
+- `POST /api/page/detail` `{ id }` 页面详情（含版本）
+- `POST /api/page/update` `{ id, name?, schema? }` 更新页面
+
+> **接口风格**：动作式 HTTP RPC —— 统一 `POST /api/{module}/{action}`，参数放 JSON body；不提供 REST 路由（仅保留 `GET /api` 健康检查）。
+>
+> **RPC 响应格式**（成功统一 HTTP 200）：
+> ```json
+> // 成功
+> { "code": 0, "message": "ok", "data": ... }
+>
+> // 失败：HTTP 状态码保持语义（400 / 404 / 409 / 503），body 带业务错误码
+> { "code": 1002, "message": "schema 校验失败", "data": { "errors": [...] } }
+> ```
+>
+> 错误码：`1001` 参数校验失败、`1002` schema 校验失败、`2001` 页面不存在、`2002` 页面版本不存在、`2003` 物料不存在、`2004` 发布任务不存在、`2005` 版本未发布、`2006` 产物不存在、`3001` 发布进行中/状态冲突、`4001` LLM 未配置、`5000` 内部错误。
 
 **校验规则**（`schema-validator.ts`）：
 1. 结构：componentsTree 非空、节点 id/componentName 必填、props/children 类型
@@ -102,13 +117,13 @@ pnpm --filter web dev
 
 ### D4（12-20 ~ 12-22）发布链路
 - 共享渲染器 `packages/runtime`（`@lowcode/runtime`）：web 预览与 Node SSG 共用
-- `POST /api/pages/:id/publish`：Redis 锁 → schema 校验 → PageVersion 快照 + PublishTask(pending) → 入队
+- `POST /api/page/publish` `{ id }`：Redis 锁 → schema 校验 → PageVersion 快照 + PublishTask(pending) → 入队
 - BullMQ worker：pending → building → uploaded → published 状态机，失败自动重试（3 次，指数退避）
 - SSG：Node 里用同一渲染器生成 `index.html` + `assets/runtime.css`，写入本地存储并打包 zip
 - 静态产物托管：`/artifacts/pages/{pageId}/{version}/index.html`
 - 补偿扫描（每分钟）：pending 超时重入队、building 超时重置恢复（`recoveryCount` 上限 3）、uploaded 超时补发布
-- `POST /api/pages/:id/rollback/:version`：切回旧版本 `artifactUrl`（加锁 + 拒绝有进行中任务时回滚）
-- 查询接口：`GET /api/pages/:id/published`、`GET /api/pages/:id/publish-tasks`、`GET /api/publish-tasks/:id`
+- `POST /api/page/rollback` `{ id, version }`：切回旧版本 `artifactUrl`（加锁 + 拒绝有进行中任务时回滚）
+- 查询接口：`POST /api/page/getPublished` `{ id }`、`POST /api/page/listPublishTasks` `{ id }`、`POST /api/publish/getTask` `{ id }`
 
 ### D5（12-23）主流编辑器
 - 页面列表 + 新建页面 + hash 路由进入编辑器（`#/editor/:id`）
@@ -124,7 +139,7 @@ pnpm --filter web dev
 - 单元测试：`schema-ops` + `editor-reducer` 17 个
 
 ### D6（12-27）AI 受控生成
-- `POST /api/ai/generate-schema`：自然语言 → schema（OpenAI 兼容接口：DeepSeek / 通义千问）
+- `POST /api/ai/generateSchema` `{ prompt }`：自然语言 → schema（OpenAI 兼容接口：DeepSeek / 通义千问）
 - system prompt 注入物料清单（code + metaJson = AI README）+ 严格输出约束
 - 代码层校验复用 `SchemaValidationService.getErrors()`；不通过把错误喂回模型重试（最多 3 次）
 - 前端编辑器「AI 生成」弹窗：输入需求 → 预览 JSON → 应用到画布

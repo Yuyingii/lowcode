@@ -10,6 +10,7 @@
 - 计划文档：`personal-project-lowcode-mvp.md`
 - 状态总览：`../PROJECT-STATUS.md`
 - 协议：`docs/schema-protocol.md`（对齐 LowCodeEngine 最小集）
+- 架构：`docs/architecture.md`（总体架构 / 时序 / 数据模型 / 取舍）
 - 编辑器方案：`docs/editor-design.md`
 
 核心链路：
@@ -38,6 +39,7 @@
 ```
 apps/server/src/
   ai/          AI 受控生成（controller/service/prompt/llm-client）
+  common/rpc/  RPC 响应包装 / 异常过滤 / 业务错误码
   materials/   物料注册（controller/service/dto）
   pages/       页面 CRUD + schema 校验
   publish/     发布链路（锁 / 队列 / SSG / 补偿 / 回滚）
@@ -61,6 +63,7 @@ docs/                  schema-protocol.md / editor-design.md
 - **`packages/runtime` 不依赖浏览器专属 API**（它同时跑在 Node SSG）；不要引入 `window` / `document`。
 - **服务端分层**：controller 只处理路由/入参/响应；业务在 service；DTO 用 class-validator；Prisma 访问只在 service。
 - **跨模块引用走公开导出**，不要深层路径穿透到别的模块内部文件。
+- **RPC 响应统一走全局 `RpcResponseInterceptor` / `RpcExceptionFilter`**：成功 `{ code: 0, message: 'ok', data }`（HTTP 200）；失败保持 HTTP 语义状态（400/404/409/503）+ 非 0 业务 `code`；业务抛错用 `RpcException + RpcErrorCode`，不要直接 `throw new Error`。
 - **发布产物只放静态产物**：`index.html` + `assets/`；schema / 版本信息留在 DB（`PageVersion` / `PublishTask`）。
 
 ## 常用命令
@@ -164,6 +167,7 @@ pnpm --filter web test
 | 容器判定 | 物料 `metaJson.container`（对齐 LCE isContainer 思想），Page 根节点恒为容器 |
 | 编辑器 | 不做自由画布/出码/数据源绑定；dnd-kit 拖拽 + 自动保存 + 显式发布 |
 | AI 受控生成 | 物料清单注入 prompt → LLM JSON → 代码层校验 → 错误回喂重试（≤3 次）→ 预览后应用 |
+| 接口风格 | 动作式 HTTP RPC：统一 `POST /api/{module}/{action}`，参数放 JSON body；响应统一 `{ code, message, data }`，成功 HTTP 200 + `code=0`，失败保持 HTTP 状态 + 非 0 业务错误码（2026-12-28 定） |
 
 ## 当前进度（截至 2026-12-28）
 
@@ -172,7 +176,7 @@ pnpm --filter web test
 - ✅ **D3** C 端渲染器（schema → React）+ 预览页
 - ✅ **D4 发布链路**：Redis 锁 → BullMQ → SSG 预渲染 → 本地存储 + zip → 状态机 / 重试 / 补偿 / 回滚
 - ✅ **D5 主流编辑器**：三栏布局 + 画布选中联动 + dnd-kit 拖拽 + 属性面板 + 自动保存 + 撤销/重做 + 发布/版本回滚 UI
-- ✅ **D6 AI 受控生成**：`POST /api/ai/generate-schema` + 编辑器 AI 弹窗（预览 → 应用到画布）
+- ✅ **D6 AI 受控生成**：`POST /api/ai/generateSchema` + 编辑器 AI 弹窗（预览 → 应用到画布）
 
 ## 待做（D7 起）
 

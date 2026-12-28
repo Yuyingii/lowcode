@@ -1,10 +1,20 @@
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { RpcErrorCode, RpcException } from '../common/rpc/index.js';
 import { PublishService } from './publish.service.js';
+
+async function expectRpcError(
+  action: Promise<unknown>,
+  code: RpcErrorCode,
+  status: number,
+): Promise<void> {
+  const err = await action.then(
+    () => null,
+    (e) => e,
+  );
+  expect(err).toBeInstanceOf(RpcException);
+  expect((err as RpcException).code).toBe(code);
+  expect((err as RpcException).getStatus()).toBe(status);
+}
 
 const PAGE_ID = 'page-1';
 
@@ -63,8 +73,10 @@ describe('PublishService', () => {
     it('拿不到锁时返回 409，不访问数据库', async () => {
       mocks.redisLock.acquire.mockResolvedValue(null);
 
-      await expect(service.startPublish(PAGE_ID)).rejects.toBeInstanceOf(
-        ConflictException,
+      await expectRpcError(
+        service.startPublish(PAGE_ID),
+        RpcErrorCode.PUBLISH_IN_PROGRESS,
+        409,
       );
       expect(mocks.prisma.page.findUnique).not.toHaveBeenCalled();
       expect(mocks.redisLock.release).not.toHaveBeenCalled();
@@ -73,8 +85,10 @@ describe('PublishService', () => {
     it('页面不存在时返回 404 并释放锁', async () => {
       mocks.prisma.page.findUnique.mockResolvedValue(null);
 
-      await expect(service.startPublish(PAGE_ID)).rejects.toBeInstanceOf(
-        NotFoundException,
+      await expectRpcError(
+        service.startPublish(PAGE_ID),
+        RpcErrorCode.PAGE_NOT_FOUND,
+        404,
       );
       expect(mocks.redisLock.release).toHaveBeenCalledWith(
         expect.stringContaining(PAGE_ID),
@@ -88,11 +102,13 @@ describe('PublishService', () => {
         schemaJson: {},
       });
       mocks.schemaValidation.validate.mockRejectedValue(
-        new BadRequestException('schema 校验失败'),
+        new RpcException(RpcErrorCode.SCHEMA_INVALID, 'schema 校验失败', 400),
       );
 
-      await expect(service.startPublish(PAGE_ID)).rejects.toBeInstanceOf(
-        BadRequestException,
+      await expectRpcError(
+        service.startPublish(PAGE_ID),
+        RpcErrorCode.SCHEMA_INVALID,
+        400,
       );
       expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
       expect(mocks.prisma.publishTask.create).not.toHaveBeenCalled();
@@ -109,8 +125,10 @@ describe('PublishService', () => {
         status: 'building',
       });
 
-      await expect(service.startPublish(PAGE_ID)).rejects.toBeInstanceOf(
-        ConflictException,
+      await expectRpcError(
+        service.startPublish(PAGE_ID),
+        RpcErrorCode.PUBLISH_IN_PROGRESS,
+        409,
       );
       expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
       expect(mocks.redisLock.release).toHaveBeenCalledTimes(1);
@@ -185,16 +203,20 @@ describe('PublishService', () => {
     it('拿不到锁时返回 409', async () => {
       mocks.redisLock.acquire.mockResolvedValue(null);
 
-      await expect(service.rollback(PAGE_ID, 2)).rejects.toBeInstanceOf(
-        ConflictException,
+      await expectRpcError(
+        service.rollback(PAGE_ID, 2),
+        RpcErrorCode.PUBLISH_IN_PROGRESS,
+        409,
       );
     });
 
     it('页面不存在时返回 404 并释放锁', async () => {
       mocks.prisma.page.findUnique.mockResolvedValue(null);
 
-      await expect(service.rollback(PAGE_ID, 2)).rejects.toBeInstanceOf(
-        NotFoundException,
+      await expectRpcError(
+        service.rollback(PAGE_ID, 2),
+        RpcErrorCode.PAGE_NOT_FOUND,
+        404,
       );
       expect(mocks.redisLock.release).toHaveBeenCalledTimes(1);
     });
@@ -206,8 +228,10 @@ describe('PublishService', () => {
         status: 'building',
       });
 
-      await expect(service.rollback(PAGE_ID, 2)).rejects.toBeInstanceOf(
-        ConflictException,
+      await expectRpcError(
+        service.rollback(PAGE_ID, 2),
+        RpcErrorCode.PUBLISH_IN_PROGRESS,
+        409,
       );
       expect(mocks.prisma.page.update).not.toHaveBeenCalled();
       expect(mocks.redisLock.release).toHaveBeenCalledTimes(1);
@@ -218,8 +242,10 @@ describe('PublishService', () => {
       mocks.prisma.publishTask.findFirst.mockResolvedValue(null);
       mocks.prisma.pageVersion.findUnique.mockResolvedValue(null);
 
-      await expect(service.rollback(PAGE_ID, 9)).rejects.toBeInstanceOf(
-        NotFoundException,
+      await expectRpcError(
+        service.rollback(PAGE_ID, 9),
+        RpcErrorCode.PAGE_VERSION_NOT_FOUND,
+        404,
       );
       expect(mocks.redisLock.release).toHaveBeenCalledTimes(1);
     });
@@ -231,8 +257,10 @@ describe('PublishService', () => {
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ artifactUrl: null });
 
-      await expect(service.rollback(PAGE_ID, 2)).rejects.toBeInstanceOf(
-        NotFoundException,
+      await expectRpcError(
+        service.rollback(PAGE_ID, 2),
+        RpcErrorCode.PUBLISH_NOT_FOUND,
+        404,
       );
     });
 

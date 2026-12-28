@@ -1,4 +1,5 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { RpcErrorCode, RpcException } from '../common/rpc/index.js';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -30,14 +31,24 @@ export class PublishService {
     const lockKey = `${PUBLISH_LOCK_PREFIX}${pageId}`;
     const token = await this.redisLock.acquire(lockKey, PUBLISH_LOCK_TTL_MS);
     if (!token) {
-      throw new ConflictException('该页面正在发布中，请稍后重试');
+      throw new RpcException(
+        RpcErrorCode.PUBLISH_IN_PROGRESS,
+        '该页面正在发布中，请稍后重试',
+        HttpStatus.CONFLICT,
+      );
     }
 
     try {
       const page = await this.prisma.page.findUnique({
         where: { id: pageId },
       });
-      if (!page) throw new NotFoundException(`page ${pageId} not found`);
+      if (!page) {
+        throw new RpcException(
+          RpcErrorCode.PAGE_NOT_FOUND,
+          `page ${pageId} not found`,
+          HttpStatus.NOT_FOUND,
+        );
+      }
 
       await this.schemaValidation.validate(
         page.schemaJson as unknown as Record<string, unknown>,
@@ -51,8 +62,10 @@ export class PublishService {
         },
       });
       if (running) {
-        throw new ConflictException(
+        throw new RpcException(
+          RpcErrorCode.PUBLISH_IN_PROGRESS,
           `该页面已有进行中的发布任务（${running.status}）`,
+          HttpStatus.CONFLICT,
         );
       }
 
@@ -100,7 +113,13 @@ export class PublishService {
 
   async getTask(id: string) {
     const task = await this.prisma.publishTask.findUnique({ where: { id } });
-    if (!task) throw new NotFoundException(`publish task ${id} not found`);
+    if (!task) {
+      throw new RpcException(
+        RpcErrorCode.PUBLISH_TASK_NOT_FOUND,
+        `publish task ${id} not found`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
     return task;
   }
 
@@ -113,9 +132,19 @@ export class PublishService {
 
   async getPublished(pageId: string) {
     const page = await this.prisma.page.findUnique({ where: { id: pageId } });
-    if (!page) throw new NotFoundException(`page ${pageId} not found`);
+    if (!page) {
+      throw new RpcException(
+        RpcErrorCode.PAGE_NOT_FOUND,
+        `page ${pageId} not found`,
+        HttpStatus.NOT_FOUND,
+      );
+    }
     if (!page.publishedVersion) {
-      throw new NotFoundException('页面尚未发布');
+      throw new RpcException(
+        RpcErrorCode.PUBLISH_NOT_FOUND,
+        '页面尚未发布',
+        HttpStatus.NOT_FOUND,
+      );
     }
     const task = await this.prisma.publishTask.findFirst({
       where: {
@@ -126,7 +155,11 @@ export class PublishService {
       select: { artifactUrl: true },
     });
     if (!task?.artifactUrl) {
-      throw new NotFoundException('发布产物不存在');
+      throw new RpcException(
+        RpcErrorCode.ARTIFACT_NOT_FOUND,
+        '发布产物不存在',
+        HttpStatus.NOT_FOUND,
+      );
     }
     return {
       pageId,
@@ -139,12 +172,22 @@ export class PublishService {
     const lockKey = `${PUBLISH_LOCK_PREFIX}${pageId}`;
     const token = await this.redisLock.acquire(lockKey, PUBLISH_LOCK_TTL_MS);
     if (!token) {
-      throw new ConflictException('该页面正在发布中，暂不能回滚');
+      throw new RpcException(
+        RpcErrorCode.PUBLISH_IN_PROGRESS,
+        '该页面正在发布中，暂不能回滚',
+        HttpStatus.CONFLICT,
+      );
     }
 
     try {
       const page = await this.prisma.page.findUnique({ where: { id: pageId } });
-      if (!page) throw new NotFoundException(`page ${pageId} not found`);
+      if (!page) {
+        throw new RpcException(
+          RpcErrorCode.PAGE_NOT_FOUND,
+          `page ${pageId} not found`,
+          HttpStatus.NOT_FOUND,
+        );
+      }
 
       const running = await this.prisma.publishTask.findFirst({
         where: {
@@ -154,8 +197,10 @@ export class PublishService {
         select: { id: true, status: true },
       });
       if (running) {
-        throw new ConflictException(
+        throw new RpcException(
+          RpcErrorCode.PUBLISH_IN_PROGRESS,
           `该页面有进行中的发布任务（${running.status}），暂不能回滚`,
+          HttpStatus.CONFLICT,
         );
       }
 
@@ -164,7 +209,11 @@ export class PublishService {
         select: { id: true },
       });
       if (!pageVersion) {
-        throw new NotFoundException(`页面版本 ${version} 不存在`);
+        throw new RpcException(
+          RpcErrorCode.PAGE_VERSION_NOT_FOUND,
+          `页面版本 ${version} 不存在`,
+          HttpStatus.NOT_FOUND,
+        );
       }
 
       const task = await this.prisma.publishTask.findFirst({
@@ -172,7 +221,11 @@ export class PublishService {
         select: { artifactUrl: true },
       });
       if (!task?.artifactUrl) {
-        throw new NotFoundException(`版本 ${version} 未发布或产物不存在，无法回滚`);
+        throw new RpcException(
+          RpcErrorCode.PUBLISH_NOT_FOUND,
+          `版本 ${version} 未发布或产物不存在，无法回滚`,
+          HttpStatus.NOT_FOUND,
+        );
       }
 
       const updated = await this.prisma.page.update({

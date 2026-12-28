@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { RpcErrorCode, RpcException } from '../common/rpc/index.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   collectUsedComponents,
@@ -75,7 +76,12 @@ export class SchemaValidationService {
   async validate(schema: Record<string, unknown>): Promise<void> {
     const errors = await this.getErrors(schema);
     if (errors.length > 0) {
-      throw new BadRequestException({ message: 'schema 校验失败', errors });
+      throw new RpcException(
+        RpcErrorCode.SCHEMA_INVALID,
+        'schema 校验失败',
+        HttpStatus.BAD_REQUEST,
+        { errors },
+      );
     }
   }
 }

@@ -1,35 +1,42 @@
-import { Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { PublishService } from './publish.service.js';
+import {
+  PublishPageDto,
+  PublishTaskIdDto,
+  RollbackPageDto,
+} from './dto/publish.dto.js';
 
 @Controller()
 export class PublishController {
   constructor(private readonly publish: PublishService) {}
 
-  @Post('pages/:id/publish')
-  start(@Param('id') pageId: string) {
-    return this.publish.startPublish(pageId);
+  @Post('page/publish')
+  @HttpCode(200)
+  start(@Body() dto: PublishPageDto) {
+    return this.publish.startPublish(dto.id);
   }
 
-  @Post('pages/:id/rollback/:version')
-  rollback(
-    @Param('id') pageId: string,
-    @Param('version', ParseIntPipe) version: number,
-  ) {
-    return this.publish.rollback(pageId, version);
+  @Post('page/rollback')
+  @HttpCode(200)
+  rollback(@Body() dto: RollbackPageDto) {
+    return this.publish.rollback(dto.id, dto.version);
   }
 
-  @Get('pages/:id/published')
-  published(@Param('id') pageId: string) {
-    return this.publish.getPublished(pageId);
+  @Post('page/getPublished')
+  @HttpCode(200)
+  published(@Body() dto: PublishPageDto) {
+    return this.publish.getPublished(dto.id);
   }
 
-  @Get('pages/:id/publish-tasks')
-  tasks(@Param('id') pageId: string) {
-    return this.publish.listTasks(pageId);
+  @Post('page/listPublishTasks')
+  @HttpCode(200)
+  tasks(@Body() dto: PublishPageDto) {
+    return this.publish.listTasks(dto.id);
   }
 
-  @Get('publish-tasks/:id')
-  task(@Param('id') id: string) {
-    return this.publish.getTask(id);
+  @Post('publish/getTask')
+  @HttpCode(200)
+  task(@Body() dto: PublishTaskIdDto) {
+    return this.publish.getTask(dto.id);
   }
 }

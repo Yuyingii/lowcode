@@ -1,4 +1,4 @@
-import { IsObject, IsOptional, IsString } from 'class-validator';
+import { IsNotEmpty, IsObject, IsOptional, IsString } from 'class-validator';
 
 export class CreatePageDto {
   @IsString()
@@ -16,4 +16,16 @@ export class UpdatePageDto {
   @IsOptional()
   @IsObject()
   schema?: Record<string, unknown>;
+}
+
+export class PageIdDto {
+  @IsString()
+  @IsNotEmpty()
+  id: string;
+}
+
+export class UpdatePageRpcDto extends UpdatePageDto {
+  @IsString()
+  @IsNotEmpty()
+  id: string;
 }

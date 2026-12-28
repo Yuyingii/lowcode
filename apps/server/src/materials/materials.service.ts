@@ -1,4 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { RpcErrorCode, RpcException } from '../common/rpc/index.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMaterialDto } from './dto/create-material.dto.js';
 
@@ -19,7 +20,11 @@ export class MaterialsService {
       include: { versions: { orderBy: { createdAt: 'desc' } } },
     });
     if (!material) {
-      throw new NotFoundException(`material ${code} not found`);
+      throw new RpcException(
+        RpcErrorCode.MATERIAL_NOT_FOUND,
+        `material ${code} not found`,
+        HttpStatus.NOT_FOUND,
+      );
     }
     return material;
   }

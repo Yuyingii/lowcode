@@ -1,23 +1,26 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { CreateMaterialDto } from './dto/create-material.dto.js';
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { CreateMaterialDto, MaterialCodeDto } from './dto/create-material.dto.js';
 import { MaterialsService } from './materials.service.js';
 
-@Controller('materials')
+@Controller('material')
 export class MaterialsController {
   constructor(private readonly materials: MaterialsService) {}
 
-  @Get()
+  @Post('register')
+  @HttpCode(200)
+  register(@Body() dto: CreateMaterialDto) {
+    return this.materials.register(dto);
+  }
+
+  @Post('list')
+  @HttpCode(200)
   list() {
     return this.materials.list();
   }
 
-  @Get(':code')
-  findOne(@Param('code') code: string) {
-    return this.materials.findOne(code);
-  }
-
-  @Post()
-  register(@Body() dto: CreateMaterialDto) {
-    return this.materials.register(dto);
+  @Post('detail')
+  @HttpCode(200)
+  findOne(@Body() dto: MaterialCodeDto) {
+    return this.materials.findOne(dto.code);
   }
 }

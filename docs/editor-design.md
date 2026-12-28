@@ -82,7 +82,7 @@ interface EditorState {
   past: PageSchema[];          // 撤销栈
   future: PageSchema[];        // 重做栈
   saving: boolean;
-  meta: MaterialRecord[];      // GET /api/materials 结果（版本 + props 描述）
+  meta: MaterialRecord[];      // POST /api/material/list 结果（版本 + props 描述）
   error: string | null;
   lastHistoryKey?: string;     // 连续输入合并用
   lastHistoryAt?: number;
@@ -225,22 +225,22 @@ renderSchema(schema, registry, {
 
 ## 8. 组件面板
 
-- 加载 `GET /api/materials`，显示物料列表（`name` / `code` / `latestVersion`）。
+- 加载 `POST /api/material/list`，显示物料列表（`name` / `code` / `latestVersion`）。
 - 点击物料 → `createNode` → 插入到**当前选中节点**（若选中节点是容器）或选中节点的父级/根容器末尾；选中新节点。
 - 需要补齐演示物料数据：当前 DB 只有 `Button`，D5 开工先注册 `Container`、`Text`（带 props meta），必要时加 seed 脚本。
 - P1：从面板拖到画布（落点命中最近 `[data-lc-node-id]` 容器）。
 
 ## 9. 保存 / 发布 / 版本回滚
 
-- **保存**：`PATCH /api/pages/:id`，body `{ name, schema }`；成功后 `savedSchema = schema`；失败展示后端 `errors`（带 path）。
+- **保存**：`POST /api/page/update`，body `{ id, schema }`；成功后 `savedSchema = schema`；失败展示后端 `errors`（带 path）。
 - **发布**：顶部按钮：
   1. 若 dirty 先保存（保存失败则中止）；
-  2. `POST /api/pages/:id/publish` → 拿到 task；
-  3. 每 500ms 轮询 `GET /api/publish-tasks/:id` 直到 `published` / `failed`；
+  2. `POST /api/page/publish` `{ id }` → 拿到 task；
+  3. 每 500ms 轮询 `POST /api/publish/getTask` `{ id: taskId }` 直到 `published` / `failed`；
   4. `published` → 展示产物链接（`<a href={artifactUrl} target="_blank">`），并刷新版本列表。
   5. 409（并发发布中）、500 等错误以 toast/横幅展示。
-- **版本历史抽屉**：`GET /api/pages/:id/publish-tasks` 列表（version / status / createdAt / artifactUrl）；`published` 版本提供「回滚」按钮 → `POST /api/pages/:id/rollback/:version` → 刷新。
-- **初始化**：进入编辑器 `GET /api/pages/:id` + `GET /api/materials`。
+- **版本历史抽屉**：`POST /api/page/listPublishTasks` `{ id }` 列表（version / status / createdAt / artifactUrl）；`published` 版本提供「回滚」按钮 → `POST /api/page/rollback` `{ id, version }` → 刷新。
+- **初始化**：进入编辑器 `POST /api/page/detail` `{ id }` + `POST /api/material/list`。
 
 ## 10. 测试计划
 

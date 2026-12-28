@@ -1,4 +1,5 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { RpcErrorCode, RpcException } from '../common/rpc/index.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SchemaValidationService } from '../pages/schema-validation.service.js';
 import { buildSystemPrompt, type MaterialCatalogItem } from './ai.prompt.js';
@@ -37,8 +38,10 @@ export class AiService {
    */
   async generateSchema(prompt: string) {
     if (!process.env.LLM_API_KEY) {
-      throw new ServiceUnavailableException(
+      throw new RpcException(
+        RpcErrorCode.LLM_NOT_CONFIGURED,
         '未配置 LLM_API_KEY（在 apps/server/.env 设置）',
+        HttpStatus.SERVICE_UNAVAILABLE,
       );
     }
 

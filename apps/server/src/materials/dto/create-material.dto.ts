@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   IsArray,
   IsBoolean,
+  IsNotEmpty,
   IsOptional,
   IsString,
   ValidateNested,
@@ -60,4 +61,10 @@ export class CreateMaterialDto {
   @ValidateNested()
   @Type(() => MaterialMetaDto)
   meta: MaterialMetaDto;
+}
+
+export class MaterialCodeDto {
+  @IsString()
+  @IsNotEmpty()
+  code: string;
 }
