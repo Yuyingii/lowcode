@@ -8,6 +8,8 @@
     "dev:runtime": "pnpm --filter @lowcode/runtime dev",
     "build:runtime": "pnpm --filter @lowcode/runtime build",
     "build:server": "pnpm --filter server build",
-    "postinstall": "pnpm --filter @lowcode/runtime build"
+    "postinstall": "pnpm --filter @lowcode/runtime build",
+    "build": "pnpm build:runtime && pnpm build:server && pnpm --filter web build",
+    "start": "cd apps/server && node dist/main.js"
   }
 }

@@ -68,7 +68,8 @@ flowchart LR
 运行时组成：
 
 - **一个 NestJS 进程**同时包含 HTTP API、BullMQ Worker（`PublishProcessor`）和定时补偿（`@nestjs/schedule`）。
-- 前端开发态 Vite 代理 `/api` 和 `/artifacts` 到 `:3000`。
+- 开发态：前端 Vite dev server 代理 `/api` 和 `/artifacts` 到 `:3000`。
+- 本地生产模式：执行 `pnpm build && pnpm start`，NestJS 在 `:3000` 同源托管 `apps/web/dist`（`/`、`/assets/*`）+ RPC（`/api/*`）+ 发布产物（`/artifacts/*`）。
 - **共享包 `@lowcode/runtime`** 被两端引用：浏览器用 `renderSchema` 做画布/预览，Node 发布 Worker 用同一渲染器做 SSG，保证「编辑所见 = 发布产物」。
 - **RPC 响应统一包装**：全局 `RpcResponseInterceptor` 包成功响应 `{ code: 0, message: 'ok', data }`（HTTP 200）；全局 `RpcExceptionFilter` 把业务 `RpcException` / 校验异常归一成 `{ code, message, data? }`，HTTP 状态码保留 400/404/409/503 语义。
 

@@ -89,6 +89,9 @@ pnpm --filter web dev
 cd apps/server && npx prisma migrate deploy
 pnpm --filter server build && (cd apps/server && npm run seed)
 
+# 本地生产模式（Nest 同源托管前端 + API + artifacts，单端口 :3000）
+pnpm build && pnpm start
+
 # 构建 / 检查 / 测试
 pnpm build:runtime
 pnpm --filter server build

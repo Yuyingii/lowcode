@@ -69,6 +69,26 @@ pnpm --filter web dev
 # http://localhost:5173   （/api 代理到 3000）
 ```
 
+## 本地生产模式（单端口同源）
+
+不需要起 Vite dev server：NestJS 同时托管前端静态页面、RPC API 和发布产物。
+
+```bash
+# 在仓库根目录
+pnpm install
+pnpm build        # 构建 runtime + server + web（web 产物在 apps/web/dist）
+pnpm start        # 等价于 cd apps/server && node dist/main.js
+
+# 打开 http://localhost:3000/
+#   /                前端页面（apps/web/dist）
+#   /api/*           RPC 接口
+#   /artifacts/*     发布产物
+```
+
+- 依赖前置：PostgreSQL / Redis 运行中，已执行 `prisma migrate deploy`（演示物料用 `npm run seed`）
+- 前端产物目录默认按 `apps/server/dist/../../web/dist` 解析，可用 `WEB_DIST_DIR` 环境变量覆盖
+- 未构建 `apps/web/dist` 时，服务端仍会正常启动，但只提供 `/api` 与 `/artifacts`
+
 ## 数据模型（Prisma）
 
 - `Material` 物料（code / name / latestVersion）
